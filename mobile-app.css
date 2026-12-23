@@ -1,0 +1,111 @@
+/* Aprann Tech install controls and mobile-first dashboard. */
+.at-install-banner{max-width:1180px;margin:24px auto;padding:0 22px}
+.at-install-inner{display:flex;align-items:center;gap:14px;padding:17px 19px;border:1px solid #c4e1ed;border-radius:16px;background:linear-gradient(120deg,#f7fcff,#e8f7f2);color:#143954}
+.at-install-inner img{width:50px;height:50px;flex:0 0 50px;border-radius:12px}
+.at-install-inner>div{flex:1;min-width:0}
+.at-install-inner strong{display:block;font-size:18px;letter-spacing:-.25px}
+.at-install-inner p{font-size:13px;line-height:1.45;color:#48677a;margin:4px 0 0}
+.at-install-button{min-height:44px;border:0;background:#0865b9;color:white;padding:12px 15px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
+.at-install-button:hover{background:#075293}
+.at-install-status{display:block;font-size:12px;color:#17796c;margin-top:4px;line-height:1.4}
+.at-install-banner[hidden],.at-install-button[hidden],.at-install-status[hidden]{display:none!important}
+.at-install-dialog{max-width:min(94vw,455px);width:455px;max-height:90vh;border:1px solid #cddfea;border-radius:18px;color:#14374d;background:#fff;padding:24px;box-sizing:border-box;line-height:1.5;box-shadow:0 15px 65px #031d3d50;overflow:auto}
+.at-install-dialog::backdrop{background:#032338b0}
+.at-install-dialog h2{font-size:23px;margin:0 0 8px;color:#103d5c}
+.at-install-dialog h3{font-size:15px;margin:15px 0 4px}
+.at-install-dialog p,.at-install-dialog li{font-size:14px;color:#435f75;line-height:1.5}
+.at-install-dialog ol{margin:4px 0 8px;padding-left:20px}
+.at-install-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.at-install-dialog-head button{background:#edf5fa;color:#234a68;border:0;border-radius:9px;padding:8px 12px;min-height:40px;cursor:pointer}
+.at-preview-note{padding:10px 12px;background:#fff4db;border-radius:10px;color:#755117!important;font-size:13px!important}
+.at-offline-note{border:1px solid #c6e1ef;padding:12px;border-radius:10px;background:#eef8fd;margin:16px 0 4px}
+.at-dashboard-welcome{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.at-dashboard-welcome h1{overflow-wrap:anywhere}
+.at-dashboard-welcome .at-install-button{background:#fff;color:#143e5d}
+.at-dash-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);gap:15px;margin:17px 0 0;align-items:stretch}
+#dhome .at-dash-top>.module{margin:0!important;min-width:0;border-radius:17px!important;overflow:hidden}
+#dhome .at-dash-top #membershipPlan{width:auto!important;max-width:100%!important}
+#dhome .at-dash-top .dashboard-next-card{margin:0!important;display:flex;flex-direction:column;align-items:flex-start;position:relative;border:1px solid #c7e5dc!important;border-left:4px solid #159779!important;background:linear-gradient(130deg,#f3fdfa,#e6f6ef)!important;color:#143f47}
+#dhome .at-dash-top .dashboard-next-card::after{display:none}
+#dhome .at-dash-top .dashboard-next-card h2{font-size:clamp(22px,2.5vw,30px);color:#123f4b;margin:12px 0 6px}
+#dhome .at-dash-top .dashboard-next-card .primary{margin-top:auto!important;min-height:46px;background:#08776c;padding:12px 18px}
+#dhome .at-dash-top .dashboard-next-card .dashboard-next-meta{margin-bottom:14px}
+.at-dash-launch{margin:18px 0 0;background:white;border:1px solid #d8e5ed;border-radius:17px;padding:18px;min-width:0;box-shadow:0 4px 13px #10365308}
+.at-dash-launch h2{font-size:21px;margin:0 0 13px;color:#153f5c;letter-spacing:-.25px}
+.at-dash-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.at-dash-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;text-align:left;padding:13px!important;min-height:94px;color:#163d58;background:#f6faff;border:1px solid #d7e5ee;border-radius:11px!important;min-width:0;line-height:1.35;font-size:13px;font-weight:800;cursor:pointer;overflow-wrap:anywhere}
+.at-dash-tile:hover{background:#eaf5ff;border-color:#99c3e6}
+.at-dash-tile-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:8px;background:#dceeff;color:#115a9c;font-size:19px;font-weight:800}
+.at-dash-tile:nth-child(2) .at-dash-tile-icon{background:#dff5e8;color:#177b58}
+.at-dash-tile:nth-child(3) .at-dash-tile-icon{background:#eee6ff;color:#5b4bad}
+.at-dash-tile:nth-child(4) .at-dash-tile-icon{background:#ffefd8;color:#965c19}
+.at-free-dash{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:17px;margin:17px 0 0;border-radius:15px;background:#0a3958;color:#fff}
+.at-free-dash>div{min-width:0}
+.at-free-dash strong{font-size:17px;display:block;color:white}
+.at-free-dash p{color:#d9eef8;margin:4px 0 0;font-size:13px;line-height:1.5}
+.at-free-dash a{font-weight:800;background:#a2efdb;color:#093b43;padding:12px 14px;border-radius:9px;text-align:center;min-height:44px;font-size:13px;white-space:nowrap}
+#dhome #dashboardLearningStats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#dhome #dashboardLearningStats>.module{min-width:0;padding:16px!important;border:1px solid #dae7ed!important;border-radius:13px!important}
+#dhome #dashboardLearningStats .badge{background:transparent;color:#506d83;padding:0;font-size:11px;line-height:1.4;white-space:normal}
+#dhome #dashboardLearningStats h3{font-size:clamp(23px,3vw,30px)!important;color:#103d59;margin:7px 0 3px!important}
+#dhome #dashboardLearningStats .muted{font-size:12px;line-height:1.4}
+.at-feedback-module{margin:18px 0 0;border-left:4px solid #187fc0!important}
+.at-mobile-dock,.at-menu-shade{display:none}
+#app.at-mobile-enhanced .side button:focus-visible,.at-mobile-dock button:focus-visible,.at-dash-tile:focus-visible,.at-install-button:focus-visible,.at-free-dash a:focus-visible{outline:3px solid #f6b83b;outline-offset:2px}
+@media(max-width:980px){
+#dhome .at-dash-top{grid-template-columns:1fr}
+#dhome .at-dash-top>.module{margin:0!important}
+#dhome #dashboardLearningStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.at-dashboard-welcome>div{max-width:100%}
+}
+@media(max-width:800px){
+#app.at-mobile-enhanced{padding-bottom:calc(77px + env(safe-area-inset-bottom,0px))}
+#app.at-mobile-enhanced .app-grid{display:block}
+#app.at-mobile-enhanced .side{display:none;position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:1100;max-height:calc(100dvh - 115px);overflow:auto;max-width:unset;border-radius:16px;padding:12px!important;background:#0b3856;box-shadow:0 10px 30px #052a4670}
+#app.at-mobile-enhanced.at-menu-open .side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#app.at-mobile-enhanced .side>b{display:block;grid-column:1/-1;color:#d8edf9;font-size:15px!important;padding:6px 5px}
+#app.at-mobile-enhanced .side button{width:100%;white-space:normal;min-height:44px;margin:0!important;line-height:1.3;text-align:left;font-size:13px;border:1px solid #ffffff25;padding:10px!important}
+#app.at-mobile-enhanced .side button.active{background:#2b6183!important;border-color:#76bbdf}
+#app.at-mobile-enhanced .side button span{display:inline!important}
+#app.at-mobile-enhanced .at-mobile-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;position:fixed;bottom:0;left:0;right:0;z-index:1120;padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px));border-top:1px solid #d2e3ec;background:#fff;box-shadow:0 -6px 22px #10354e10}
+.at-mobile-dock button{background:transparent;border:0;color:#547083;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;gap:2px;padding:6px 1px;border-radius:10px;min-height:53px;font-size:11px;font-weight:800;text-align:center}
+.at-mobile-dock .at-dock-icon{font-size:22px;line-height:1.15;font-weight:700;color:inherit}
+.at-mobile-dock button[aria-current="page"],.at-mobile-dock button[aria-expanded="true"]{color:#075baa;background:#e7f4ff}
+#app.at-mobile-enhanced.at-menu-open .at-menu-shade{display:block;position:fixed;inset:0;border:none;border-radius:0;background:#092a4075;z-index:1090;width:100%;height:100%;padding:0}
+body.at-dashboard-open #aprannChatButton{bottom:calc(84px + env(safe-area-inset-bottom,0px));right:12px;width:48px;height:48px;font-size:21px;z-index:1050}
+body.at-dashboard-open #aprannChatWindow{bottom:calc(140px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 158px);height:min(500px,calc(100dvh - 158px));z-index:1150}
+body.at-dashboard-open.at-menu-visible #aprannChatButton{visibility:hidden}
+#app .dash{padding:12px!important;min-width:0}
+#dhome{padding:0!important}
+#dhome>.at-dashboard-welcome{padding:19px!important;border-radius:15px!important}
+#dhome #studentWelcome{font-size:clamp(21px,5vw,27px)!important;line-height:1.25}
+#dhome .at-dashboard-welcome p{font-size:13px;margin-bottom:0}
+#dhome .at-dashboard-welcome .outline{min-height:44px;padding:10px 13px}
+.at-dash-top{gap:12px}
+.at-dash-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.at-dash-tile{min-height:83px}
+#dhome .dashboard-summary-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+#dhome .dashboard-mini-stat{min-width:0;overflow-wrap:anywhere}
+#dhome .dashboard-progress-header{flex-wrap:wrap}
+}
+@media(max-width:470px){
+.at-install-banner{margin:14px auto;padding:0 15px}
+.at-install-inner{gap:10px;padding:13px;flex-wrap:wrap}
+.at-install-inner img{width:42px;height:42px;flex:0 0 42px}
+.at-install-inner strong{font-size:16px}
+.at-install-inner .at-install-button{width:100%}
+.at-dash-launch{padding:14px}
+.at-free-dash{flex-direction:column;align-items:stretch;padding:16px}
+.at-free-dash a{width:100%}
+#dhome .at-dash-top #membershipPlan{padding:15px!important}
+#dhome .dashboard-summary-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+#dhome #dashboardLearningStats{gap:8px}
+}
+@media(display-mode:standalone){body.at-dashboard-open #aprannChatButton{margin-bottom:env(safe-area-inset-bottom,0px)}}
+@media(prefers-reduced-motion:reduce){.at-dashboard-welcome *,.at-dash-tile{transition:none!important}}
+
+@media (max-width:800px){
+  body.at-dashboard-open header .nav,
+  body.at-dashboard-open header .at-header-actions{display:none!important}
+  body.at-dashboard-open header .head{min-height:60px}
+}

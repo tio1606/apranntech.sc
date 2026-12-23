@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Aprann Tech – ICT Learning",
+  "short_name": "Aprann Tech",
+  "description": "Learn, practise and prepare for ICT exams in Seychelles.",
+  "lang": "en-SC",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f8fc",
+  "theme_color": "#082f49",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {"src":"/icons/aprann-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/icons/aprann-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/icons/aprann-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts": [
+    {"name":"Free Activity Centre","short_name":"Free Activities","url":"/activities","icons":[{"src":"/icons/aprann-192.png","sizes":"192x192","type":"image/png"}]},
+    {"name":"Aprann Tech Home","short_name":"Home","url":"/","icons":[{"src":"/icons/aprann-192.png","sizes":"192x192","type":"image/png"}]}
+  ]
+}
