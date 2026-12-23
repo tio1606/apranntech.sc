@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12366a">
+<meta name="robots" content="noindex">
+<title>Membership checkout | Aprann Tech</title>
+<link rel="icon" href="/icons/aprann-192.png">
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#122743;background:#f2f6fc;--blue:#1559a3;--border:#dbe5f1}
+*{box-sizing:border-box}
+body{margin:0;line-height:1.5}
+header{background:white;border-bottom:1px solid var(--border);padding:14px clamp(16px,5vw,70px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;color:#143b70;text-decoration:none;font-weight:800}
+.brand img{width:44px;height:44px;border-radius:9px;object-fit:contain}
+a{color:#1559a3}a:hover{text-decoration:none}
+main{max-width:1000px;margin:auto;padding:34px 20px 64px}
+.eyebrow{font-size:13px;color:#235e98;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:6px 0 12px;letter-spacing:-.035em}
+h2{font-size:20px;margin:0 0 10px}h3{font-size:17px;margin:0 0 6px}
+p{margin:6px 0 12px}.muted{color:#52677f;font-size:14px}
+.note{background:#fff6df;border:1px solid #e8cf8f;padding:12px 16px;border-radius:12px;margin:18px 0;color:#725012}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+.panel{background:#fff;border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:0 6px 24px #16366d07}
+.step{margin-bottom:14px}
+fieldset{border:0;padding:0;margin:0 0 24px;min-width:0}legend{font-weight:750;margin-bottom:12px;font-size:17px}
+.option{display:flex;align-items:flex-start;gap:12px;border:1.5px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;margin-bottom:10px;transition:.15s}
+.option:has(input:checked){border-color:#2563b0;background:#f2f8ff;box-shadow:0 0 0 1px #2563b0}
+.option:has(input:disabled){opacity:.64;cursor:not-allowed}
+.option input{margin:4px 0 0;accent-color:#1559a3;width:18px;height:18px;flex:none}
+.option strong{display:block;font-size:16px}.option small{display:block;color:#52677f;margin-top:3px}
+.option .amt{margin-left:auto;white-space:nowrap;font-weight:800;color:#144980}
+.method-icon{width:36px;height:36px;display:flex;justify-content:center;align-items:center;background:#e8f0fa;border-radius:10px;flex:none;font-weight:800;color:#164c8b;font-size:13px}
+.summary{position:sticky;top:16px}.summary-row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:11px 0;border-bottom:1px solid #e6edf7}
+.total{font-size:24px;font-weight:800;color:#123c74;margin:12px 0 4px}
+button,.primary{font:inherit;font-weight:740;border:0;border-radius:10px;padding:13px 16px;cursor:pointer;background:var(--blue);color:#fff;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;min-height:44px}
+button:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #78a9eb;outline-offset:3px}
+#continue{width:100%;margin:6px 0 12px}
+.secondary{background:#edf4fd;color:#16508b;border:1px solid #cfdef1}
+#transfer-panel{margin-top:18px;overflow-wrap:anywhere}
+.detail{border-bottom:1px solid #e6edf7;padding:12px 0;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.detail small{display:block;color:#52677f}.detail strong{font-variant-numeric:tabular-nums}
+.copy{padding:8px 12px;min-height:40px;font-size:13px}
+.status{display:inline-block;padding:5px 10px;border-radius:999px;background:#fff0cf;color:#765200;font-size:13px;font-weight:700}
+ol{padding-left:22px}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+[hidden]{display:none!important}
+#message{min-height:1.5em;color:#275a83}
+@media(max-width:720px){main{padding:24px 14px 48px}.grid{grid-template-columns:1fr}.panel{padding:17px;border-radius:14px}.summary{position:static}.option{padding:12px}.method-icon{display:none}header{padding:12px 14px}.brand span{font-size:15px}}
+</style>
+<script src="/membership-checkout.js" defer></script>
+</head>
+<body>
+<header>
+<a href="/" class="brand"><img src="/icons/aprann-180.png" alt=""><span>Aprann Tech</span></a>
+<a href="/#pricing">← Back to website</a>
+</header>
+<main>
+<div class="eyebrow">30-day membership</div>
+<h1>Choose how to pay</h1>
+<p>Pay once for 30 days of ICT learning. There is no automatic renewal.</p>
+<div id="preview-note" class="note" hidden><strong>Test preview only.</strong> No bank account details, real payments or membership changes will be processed on this page.</div>
+<div class="grid">
+<div class="panel">
+<fieldset id="plan-options">
+<legend>1. Select your plan</legend>
+<label class="option"><input type="radio" name="plan" value="basic"><span><strong>Basic</strong><small>Theory lessons and quizzes</small></span><span class="amt">SCR 150</span></label>
+<label class="option"><input type="radio" name="plan" value="standard" checked><span><strong>Standard</strong><small>Full videos and exam practice</small></span><span class="amt">SCR 250</span></label>
+<label class="option"><input type="radio" name="plan" value="premium"><span><strong>Premium</strong><small>Teacher feedback and tutoring</small></span><span class="amt">SCR 600</span></label>
+</fieldset>
+<fieldset id="method-options">
+<legend>2. Choose a payment method</legend>
+<label class="option"><input type="radio" name="method" value="bank" id="bank-method" disabled><span class="method-icon">MCB</span><span><strong>MCB bank transfer</strong><small id="bank-description">Checking availability…</small></span></label>
+<label class="option"><input type="radio" name="method" value="paypal" checked><span class="method-icon">PP</span><span><strong>PayPal</strong><small>Online checkout in USD</small></span></label>
+</fieldset>
+<p class="muted">Do not share your PIN, online banking password or verification codes with Aprann Tech.</p>
+</div>
+<aside class="panel summary">
+<h2>Payment summary</h2>
+<div class="summary-row"><span>Membership</span><strong id="summary-plan">Standard</strong></div>
+<div class="summary-row"><span>Access</span><strong>30 days</strong></div>
+<div class="summary-row"><span>Renewal</span><strong>Manual only</strong></div>
+<div class="total" id="summary-total">USD 17.99</div>
+<p class="muted" id="summary-note">One-time PayPal payment.</p>
+<button id="continue" disabled>Continue securely</button>
+<p id="message" role="status" aria-live="polite"></p>
+<p class="muted">Need help? <a href="mailto:contact@apranntech.net">Contact Aprann Tech</a>.</p>
+</aside>
+</div>
+<section class="panel" id="transfer-panel" hidden aria-labelledby="transfer-heading">
+<h2 id="transfer-heading">Bank transfer instructions</h2>
+<span class="status" id="transfer-status">Awaiting bank verification</span>
+<p id="transfer-message"></p>
+<div class="detail"><div><small>Beneficiary</small><strong id="beneficiary"></strong></div></div>
+<div class="detail"><div><small>Bank</small><strong>MCB Seychelles</strong></div></div>
+<div class="detail"><div><small>Business account number</small><strong id="bank-account"></strong></div><button class="secondary copy" id="copy-account" hidden>Copy</button></div>
+<div class="detail"><div><small>Exact amount</small><strong id="transfer-amount"></strong></div></div>
+<div class="detail"><div><small>Payment reference</small><strong id="transfer-reference"></strong></div><button class="secondary copy" id="copy-reference">Copy</button></div>
+<ol id="transfer-steps"><li>Use your bank's mobile app or internet banking to make a transfer to the business account.</li><li>Check the beneficiary and amount before confirming. Enter the reference above in the payment remarks.</li><li>Keep your bank's confirmation. Aprann Tech will activate the membership only after checking that payment has been received.</li></ol>
+<p class="muted" id="transfer-caution">Do not pay more than once for this reference. If a transfer was made, wait for verification or contact Aprann Tech.</p>
+<div class="actions"><button class="secondary" id="refresh-status" hidden>Check payment status</button><button class="secondary" id="change-selection" type="button">Back to selection</button><a href="/">Return to dashboard / website</a></div>
+<p class="muted" id="transfer-feedback" role="status"></p>
+</section>
+</main>
+</body>
+</html>

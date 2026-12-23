@@ -876,7 +876,7 @@ html, body { max-width:100%; overflow-x:hidden; }
 <div class="card"><h3>Premium</h3><div class="price">SCR 600<small>/30 days</small></div><ul><li>Everything in Standard</li><li>Teacher-marked work</li><li>Face-to-Face tutoring</li><li>Personal feedback</li><li>Mock examinations</li><li>Priority support</li></ul><button type="button" onclick="selectPlan('premium')" style="width:100%;padding:12px;margin-top:15px;border:0;border-radius:8px;background:#16a34a;color:white;font-weight:700;cursor:pointer;">
   Choose Premium
 </button></div>
-</div><div class="at-parent-note"><div><strong>Questions about membership or payment?</strong><p>PayPal checkout displays the payable amount in USD. Parents can contact Aprann Tech for help choosing a plan before paying.</p></div><a href="https://wa.me/2482661186?text=Hello%20Aprann%20Tech%2C%20I%20would%20like%20to%20know%20more%20about%20membership." target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a></div></div></section>
+</div><div class="at-parent-note"><div><strong>Questions about membership or payment?</strong><p>Choose PayPal in USD or MCB bank transfer in SCR when enabled. <a href="/membership-checkout?plan=standard">See payment options</a>. Parents can contact Aprann Tech for help.</p></div><a href="https://wa.me/2482661186?text=Hello%20Aprann%20Tech%2C%20I%20would%20like%20to%20know%20more%20about%20membership." target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a></div></div></section>
 
 <section id="about"><div class="container"><div class="card"><h2>About Aprann Tech</h2><p class="muted">Aprann Tech is designed as a digital learning centre where students can learn ICT skills, practise independently and prepare systematically for IGCSE ICT examinations. Created for the Seychelles learning context by an experienced ICT educator, with free practice activities to help students get started.</p></div></div></section>
 </main>
@@ -1030,7 +1030,7 @@ Student Login
   <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;">
     <div>
       <h1 style="margin-bottom:6px;">Payment Verification</h1>
-      <p class="muted" style="margin-top:0;">Verify eboo payments before activating 30-day membership access.</p>
+      <p class="muted" style="margin-top:0;">Verify funds received in the business bank account before approving a manual payment. PayPal orders must be confirmed by PayPal.</p>
     </div>
     <button class="outline" onclick="loadAdminPayments()">Refresh Payments</button>
   </div>
@@ -1426,20 +1426,30 @@ async function loadAdminPayments(){
     }else if(!pendingData.payments||!pendingData.payments.length){
       box.innerHTML='<p class="muted">No pending payments.</p>';
     }else{
-      box.innerHTML=pendingData.payments.map(p=>`
+      box.innerHTML=pendingData.payments.map(p=>{
+        const esc=escapeAdminHtml;
+        const id=Number(p.id);
+        const isBank=p.currency==='SCR' && String(p.payment_intent_id||'').startsWith('MCB-');
+        const manual=p.currency==='SCR';
+        const method=isBank?'MCB bank transfer':manual?'Manual SCR payment':'PayPal (USD)';
+        const ref=isBank?p.payment_intent_id:p.transaction_reference;
+        return `
         <div style="border:1px solid #dbe3ea;border-radius:12px;padding:16px;margin-bottom:12px;background:#fff;">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
-            <div><strong>Student</strong><br>${p.user_email}</div>
-            <div><strong>Plan</strong><br>${(p.plan||'').toUpperCase()}</div>
-            <div><strong>Amount</strong><br>SCR ${p.amount}</div>
-            <div><strong>Reference</strong><br>${p.transaction_reference||'-'}</div>
+            <div><strong>Student</strong><br>${esc(p.user_email)}</div>
+            <div><strong>Plan</strong><br>${esc((p.plan||'').toUpperCase())}</div>
+            <div><strong>Method</strong><br>${esc(method)}</div>
+            <div><strong>Amount</strong><br>${esc(p.currency)} ${esc(p.amount)}</div>
+            <div><strong>Aprann Tech reference</strong><br>${esc(ref||'-')}</div>
             <div><strong>Status</strong><br><span style="color:#b45309;font-weight:700;">PENDING</span></div>
           </div>
-          <div style="margin-top:14px;">
-            <input id="txn-${p.id}" class="field" style="margin:0;width:100%;max-width:420px;" placeholder="Optional eboo transaction reference">
-            <button onclick="approvePayment(${p.id})" style="margin-top:10px;background:#16a34a;color:white;">Approve Payment & Activate 30 Days</button>
-          </div>
-        </div>`).join('');
+          ${manual&&Number.isSafeInteger(id)&&id>0?`<div style="margin-top:14px;">
+            <p class="muted">Check your bank or payment provider for the matching funds. A screenshot alone is not proof of receipt.</p>
+            <input id="txn-${id}" class="field" style="margin:0;width:100%;max-width:420px;" aria-label="Actual transaction ID" placeholder="${isBank?'Required: actual bank transaction ID':'Transaction reference'}" ${isBank?'required':''}>
+            <button onclick="approvePayment(${id},${isBank})" style="margin-top:10px;background:#16a34a;color:white;">Verify & Activate 30 Days</button>
+          </div>`:'<p class="muted" style="margin-top:12px;">PayPal payment must be verified through the PayPal checkout. Manual approval is not available.</p>'}
+        </div>`;
+      }).join('');
     }
 
     if(historyBox){
@@ -1455,18 +1465,18 @@ async function loadAdminPayments(){
                 <th>Student</th>
                 <th>Plan</th>
                 <th>Amount</th>
-                <th>Reference</th>
+                <th>Payment / transaction reference</th>
                 <th>Approved</th>
               </tr>
             </thead>
             <tbody>
               ${historyData.payments.map(p=>`
                 <tr>
-                  <td>${p.user_email}</td>
-                  <td>${(p.plan||'').toUpperCase()}</td>
-                  <td>SCR ${p.amount}</td>
-                  <td>${p.transaction_reference||'-'}</td>
-                  <td>${p.approved_at||'-'}</td>
+                  <td>${escapeAdminHtml(p.user_email)}</td>
+                  <td>${escapeAdminHtml((p.plan||'').toUpperCase())}</td>
+                  <td>${escapeAdminHtml(p.currency)} ${escapeAdminHtml(p.amount)}</td>
+                  <td>${String(p.payment_intent_id||'').startsWith('MCB-')?escapeAdminHtml(p.payment_intent_id)+' / ':''}${escapeAdminHtml(p.transaction_reference||'-')}</td>
+                  <td>${escapeAdminHtml(p.approved_at||'-')}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
@@ -1479,9 +1489,11 @@ async function loadAdminPayments(){
   }
 }
 
-async function approvePayment(paymentId){
+async function approvePayment(paymentId,isBank=false){
+  if(location.hostname.endsWith('.workers.dev')){alert('Payment approvals are disabled in this preview.');return;}
   const input=document.getElementById('txn-'+paymentId); const transactionReference=input?input.value.trim():'';
-  if(!confirm('Confirm that you have verified this eboo payment and want to activate 30 days of access?'))return;
+  if(isBank && !transactionReference){alert('Enter the actual bank transaction ID after verifying the funds.');input?.focus();return;}
+  if(!confirm('Confirm you have checked the actual payment received (not just a receipt), matched the exact amount and reference, and want to activate 30 days of access from today?'))return;
   try{
     const response=await fetch('/api/admin/approve-payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({payment_id:paymentId,transaction_reference:transactionReference})});
     const data=await response.json();
@@ -1518,12 +1530,10 @@ async function selectPlan(plan){
       return;
     }
 
-    // Membership checkout now goes directly to the PayPal sandbox page.
-    // Do not create an EBOO payment request or render the legacy EBOO modal here.
-    window.location.assign('/paypal-checkout?plan=' + encodeURIComponent(selectedPlan));
+    window.location.assign('/membership-checkout?plan=' + encodeURIComponent(selectedPlan));
   }catch(error){
-    console.error('PayPal membership redirect error:', error);
-    alert('Unable to open PayPal checkout. Please try again.');
+    console.error('Membership checkout redirect error:', error);
+    alert('Unable to open membership checkout. Please try again.');
   }
 }
 
