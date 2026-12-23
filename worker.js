@@ -1221,6 +1221,77 @@ async function createPaymentReference() {
   return "AT-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "") + "-" + bytesToHex(bytes).slice(0, 8).toUpperCase();
 }
 __name(createPaymentReference, "createPaymentReference");
+// MCB business bank transfer: actual bank details remain in Cloudflare secrets.
+// Only the designated live hostname can create a transfer request.
+function isPaymentPreview(request) {
+  const host = new URL(request.url).hostname.toLowerCase();
+  return host.endsWith(".workers.dev") || host === "localhost" || host === "127.0.0.1";
+}
+function mcbTransferConfig(request, env) {
+  if (isPaymentPreview(request) || String(env.MCB_TRANSFER_ENABLED || "").toLowerCase() !== "true") return null;
+  const host = new URL(request.url).hostname.toLowerCase();
+  const liveHost = String(env.MCB_TRANSFER_HOST || "").trim().toLowerCase();
+  if (!["apranntech.com","www.apranntech.com","apranntech.sc","www.apranntech.sc"].includes(liveHost) || host !== liveHost) return null;
+  const account = String(env.MCB_ACCOUNT_NUMBER || "").trim();
+  const beneficiary = String(env.MCB_ACCOUNT_NAME || "").trim();
+  const digits = account.replace(/[^0-9]/g, "");
+  if (!/^[0-9][0-9 -]{5,29}$/.test(account) || digits.length < 6 || digits.length > 24 ||
+      !beneficiary || beneficiary.length > 100 || /[\r\n]/.test(beneficiary)) return null;
+  return {account, beneficiary};
+}
+async function handleMcbOptions(request, env) {
+  if (isPaymentPreview(request)) return json({preview:true,bankAvailable:false,authenticated:false});
+  const user = await getSessionUser(request,env);
+  return json({preview:false,bankAvailable:!!mcbTransferConfig(request,env),authenticated:!!user});
+}
+async function handleMcbTransfer(request, env) {
+  const config = mcbTransferConfig(request,env);
+  if (!config) return json({error:"Bank transfer is not enabled on this address. No payment request was created."},503);
+  if (request.headers.get("Origin") !== new URL(request.url).origin) return json({error:"Open the payment page directly and try again."},403);
+  const user = await getSessionUser(request,env);
+  if (!user) return json({error:"Please log in before requesting payment instructions."},401);
+  try {
+    const body = await request.json();
+    const plan = String(body.plan || "").trim().toLowerCase();
+    const details = paymentPlanDetails(plan);
+    if (!["basic","standard","premium"].includes(plan) || !details) return json({error:"Invalid membership plan."},400);
+    const email = normalizeEmail(user.email);
+    const reference = "MCB-" + bytesToHex(await randomBytes(8)).toUpperCase();
+    // Concurrent retries cannot create another pending request for the same plan.
+    await env.DB.prepare(`
+      INSERT INTO payments (user_email,amount,currency,status,payment_intent_id,description,transaction_reference,plan)
+      SELECT ?,?,'SCR','pending',?,?,?,?
+      WHERE NOT EXISTS (
+        SELECT 1 FROM payments WHERE lower(user_email)=? AND plan=? AND status='pending'
+          AND currency='SCR' AND payment_intent_id LIKE 'MCB-%'
+      )
+    `).bind(email,details.amount,reference,`MCB bank transfer - Aprann Tech ${details.name} membership - 30 days`,reference,plan,email,plan).run();
+    const payment = await env.DB.prepare(`
+      SELECT payment_intent_id, amount, plan, status FROM payments
+      WHERE lower(user_email)=? AND plan=? AND status='pending'
+        AND currency='SCR' AND payment_intent_id LIKE 'MCB-%'
+      ORDER BY id DESC LIMIT 1
+    `).bind(email,plan).first();
+    if (!payment || Number(payment.amount)!==details.amount) return json({error:"Unable to retrieve your payment reference. Contact Aprann Tech before paying."},409);
+    return json({success:true,payment:{reference:payment.payment_intent_id,plan,amount:details.amount,currency:"SCR",status:"pending",...config}});
+  } catch(error) {
+    console.error("MCB transfer request error",error);
+    return json({error:"Unable to prepare transfer instructions."},500);
+  }
+}
+async function handleMcbStatus(request, env) {
+  if (isPaymentPreview(request)) return json({error:"Payment status is not available in preview."},403);
+  const user = await getSessionUser(request,env);
+  if (!user) return json({error:"Please log in to check your payment."},401);
+  const reference = new URL(request.url).searchParams.get("reference") || "";
+  if (!/^MCB-[A-F0-9]{16}$/.test(reference)) return json({error:"Invalid transfer reference."},400);
+  const payment = await env.DB.prepare(`
+    SELECT status FROM payments WHERE lower(user_email)=? AND payment_intent_id=? AND currency='SCR' LIMIT 1
+  `).bind(normalizeEmail(user.email),reference).first();
+  if (!payment) return json({error:"Payment reference not found."},404);
+  return json({status:payment.status});
+}
+
 async function handleCreatePayment(request, env) {
   const user = await getSessionUser(request, env);
   if (!user) return json({ error: "Not authenticated." }, 401);
@@ -1300,56 +1371,56 @@ async function handleAdminPaymentHistory(request, env) {
 }
 __name(handleAdminPaymentHistory, "handleAdminPaymentHistory");
 async function handleAdminApprovePayment(request, env) {
+  // The preview shares production D1: never activate real memberships here.
+  if (isPaymentPreview(request)) return json({error:"Approvals are disabled on the preview website."},403);
+  if (request.headers.get("Origin") !== new URL(request.url).origin) return json({error:"Open the admin dashboard directly and try again."},403);
   const admin = await requireAdmin(request, env);
-  if (!admin) return json({ error: "Admin access required." }, 403);
+  if (!admin) return json({error:"Admin access required."},403);
   try {
     const body = await request.json();
     const paymentId = Number(body.payment_id);
-    const transactionReference = String(body.transaction_reference || "").trim();
-    if (!Number.isInteger(paymentId) || paymentId < 1) {
-      return json({ error: "Invalid payment." }, 400);
-    }
+    const enteredReference = String(body.transaction_reference || "").trim().toUpperCase();
+    if (!Number.isSafeInteger(paymentId) || paymentId < 1) return json({error:"Invalid payment."},400);
     const payment = await env.DB.prepare(`
-      SELECT id, user_email, amount, currency, status, transaction_reference, plan
-      FROM payments WHERE id = ? LIMIT 1
+      SELECT id,user_email,amount,currency,status,transaction_reference,payment_intent_id,plan FROM payments WHERE id=? LIMIT 1
     `).bind(paymentId).first();
-    if (!payment) return json({ error: "Payment not found." }, 404);
-    if (payment.status === "paid") return json({ error: "Payment is already approved." }, 409);
+    if (!payment) return json({error:"Payment not found."},404);
+    if (payment.status !== "pending") return json({error:"Payment is no longer pending."},409);
+    // USD PayPal orders must be confirmed by the PayPal capture/verification flow.
     const details = paymentPlanDetails(payment.plan);
-    if (!details) return json({ error: "Invalid membership plan on payment." }, 400);
-    const user = await env.DB.prepare(`
-      SELECT id, email, name FROM users WHERE lower(email) = ? LIMIT 1
-    `).bind(normalizeEmail(payment.user_email)).first();
-    if (!user) return json({ error: "Student account not found." }, 404);
-    const started = /* @__PURE__ */ new Date();
-    const expires = new Date(started.getTime() + 30 * 864e5);
-    const startedSql = started.toISOString().slice(0, 19).replace("T", " ");
-    const expiresSql = expires.toISOString().slice(0, 19).replace("T", " ");
-    await env.DB.prepare(`
-      UPDATE users
-      SET plan = ?, plan_started_at = ?, plan_expires_at = ?
-      WHERE id = ?
-    `).bind(payment.plan, startedSql, expiresSql, user.id).run();
-    await env.DB.prepare(`
-      UPDATE payments
-      SET status = 'paid',
-          transaction_reference = ?,
-          approved_at = datetime('now')
-      WHERE id = ?
-    `).bind(transactionReference || payment.transaction_reference, paymentId).run();
-    return json({
-      success: true,
-      message: "Payment approved and 30-day membership activated.",
-      membership: {
-        plan: details.name,
-        started_at: startedSql,
-        expires_at: expiresSql,
-        student_email: user.email
-      }
-    });
-  } catch (error) {
-    console.error("admin payment approval error", error);
-    return json({ error: "Unable to approve payment." }, 500);
+    if (!details || payment.currency !== "SCR" || Number(payment.amount)!==details.amount) return json({error:"Only matching manual SCR payments may be approved here. PayPal orders require PayPal verification."},409);
+    const mcb = String(payment.payment_intent_id || "").startsWith("MCB-");
+    if (mcb && (!/^[A-Z0-9][A-Z0-9._/-]{3,79}$/.test(enteredReference) ||
+        enteredReference === String(payment.payment_intent_id).toUpperCase())) {
+      return json({error:"Enter the actual bank transaction ID, not the Aprann Tech payment reference."},400);
+    }
+    const transactionReference = enteredReference || String(payment.transaction_reference || "").trim().toUpperCase();
+    if (!transactionReference || transactionReference.length > 100) return json({error:"Enter a valid transaction reference."},400);
+    const email=normalizeEmail(payment.user_email);
+    const user = await env.DB.prepare("SELECT id,email,name FROM users WHERE lower(email)=? LIMIT 1").bind(email).first();
+    if (!user) return json({error:"Student account not found."},404);
+    const started = new Date();
+    const expires = new Date(started.getTime()+30*864e5);
+    const startedSql = started.toISOString().slice(0,19).replace("T"," ");
+    const expiresSql = expires.toISOString().slice(0,19).replace("T"," ");
+    // Same condition on both writes, in a single D1 transaction. A paid or reused
+    // bank transaction cannot activate another membership, even on a retry.
+    const condition = `id=? AND lower(user_email)=? AND plan=? AND amount=? AND currency='SCR' AND status='pending'
+      AND NOT EXISTS (SELECT 1 FROM payments AS other WHERE other.id<>? AND other.currency='SCR'
+        AND other.status='paid' AND upper(trim(other.transaction_reference))=?)`;
+    const args = [paymentId,email,payment.plan,details.amount,paymentId,transactionReference];
+    const result = await env.DB.batch([
+      env.DB.prepare(`UPDATE users SET plan=?,plan_started_at=?,plan_expires_at=? WHERE id=? AND lower(email)=?
+        AND EXISTS (SELECT 1 FROM payments WHERE ${condition})`).bind(payment.plan,startedSql,expiresSql,user.id,email,...args),
+      env.DB.prepare(`UPDATE payments SET status='paid',transaction_reference=?,approved_at=datetime('now')
+        WHERE ${condition} AND EXISTS (SELECT 1 FROM users WHERE id=? AND lower(email)=?)`).bind(transactionReference,...args,user.id,email)
+    ]);
+    if (result.some(r=>!r.success) || result.some(r=>Number(r.meta?.changes||0)!==1))
+      return json({error:"Payment was already processed, the transaction ID was reused, or the record changed. Refresh and verify before acting."},409);
+    return json({success:true,message:"Payment approved and 30-day membership activated.",membership:{plan:details.name,started_at:startedSql,expires_at:expiresSql,student_email:user.email}});
+  } catch(error) {
+    console.error("admin payment approval error",error);
+    return json({error:"Unable to approve payment. Check the payment record before retrying."},500);
   }
 }
 __name(handleAdminApprovePayment, "handleAdminApprovePayment");
@@ -1812,6 +1883,9 @@ var worker_default = {
         if (url.pathname === "/api/video-activity" && method === "POST") {
           return await handleSaveVideoActivity(request, env);
         }
+        if (url.pathname === "/api/mcb/options" && method === "GET") return await handleMcbOptions(request,env);
+        if (url.pathname === "/api/mcb/transfer" && method === "POST") return await handleMcbTransfer(request,env);
+        if (url.pathname === "/api/mcb/status" && method === "GET") return await handleMcbStatus(request,env);
         if (url.pathname === "/api/paypal/create-order" && method === "POST") {
           return await handlePayPalCreateOrder(request, env);
         }
@@ -1913,21 +1987,9 @@ var worker_default = {
     return null;
   }
   function findMembershipPlan(event){
-    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
-    const candidates = path.concat([event.target]);
-    for (const node of candidates) {
-      if (!node || !node.tagName) continue;
-      const tag = String(node.tagName).toLowerCase();
-      if (!['button','a','input','div','span'].includes(tag)) continue;
-      const text = (node.innerText || node.textContent || node.getAttribute('aria-label') || node.value || '');
-      const plan = planForLabel(text);
-      if (plan) return plan;
-      if (tag === 'button' || tag === 'a' || node.getAttribute('role') === 'button') {
-        const parentPlan = planForLabel(node.parentElement && (node.parentElement.innerText || node.parentElement.textContent));
-        if (parentPlan) return parentPlan;
-      }
-    }
-    return null;
+    const node = event.target && event.target.closest && event.target.closest('button,a,[role="button"],input[type="button"]');
+    if (!node) return null;
+    return planForLabel(node.innerText || node.textContent || node.getAttribute('aria-label') || node.value || '');
   }
   let redirecting = false;
   function interceptMembership(event){
@@ -1947,7 +2009,7 @@ var worker_default = {
           if (typeof window.login === 'function') window.login();
           return;
         }
-        window.location.assign('/paypal-checkout?plan=' + encodeURIComponent(plan));
+        window.location.assign('/membership-checkout?plan=' + encodeURIComponent(plan));
       })
       .catch(() => {
         redirecting = false;
